@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hisaab Kitaab</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3a0ca3;
+            --success: #4cc9f0;
+            --danger: #f72585;
+            --warning: #ff9f1c;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+            --light-gray: #e9ecef;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fb;
+            color: var(--dark);
+            line-height: 1.6;
+            padding-bottom: 40px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .date-display {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+        }
+        
+        .card-title {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: var(--primary);
+            border-bottom: 2px solid var(--light-gray);
+            padding-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--light-gray);
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+        
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: background-color 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        button:hover {
+            background-color: var(--secondary);
+        }
+        
+        .btn-danger {
+            background-color: var(--danger);
+        }
+        
+        .btn-danger:hover {
+            background-color: #c1121f;
+        }
+        
+        .btn-success {
+            background-color: var(--success);
+        }
+        
+        .btn-success:hover {
+            background-color: #2a9d8f;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--light-gray);
+        }
+        
+        th {
+            background-color: var(--light);
+            font-weight: 600;
+        }
+        
+        tr:hover {
+            background-color: var(--light);
+        }
+        
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .summary-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        
+        .summary-card h3 {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: var(--gray);
+        }
+        
+        .summary-card p {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .expense-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .category-milk { border-left: 4px solid #4cc9f0; }
+        .category-vegetables { border-left: 4px solid #2ec4b6; }
+        .category-rashan { border-left: 4px solid #ff9f1c; }
+        .category-misc { border-left: 4px solid #e71d36; }
+        
+        .delete-btn {
+            background-color: var(--danger);
+            padding: 5px 10px;
+            font-size: 0.9rem;
+        }
+        
+        .delete-btn:hover {
+            background-color: #c1121f;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .import-export {
+            margin-top: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .file-label {
+            display: inline-block;
+            padding: 12px 20px;
+            background-color: var(--success);
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+            text-align: center;
+            font-weight: 600;
+            transition: background-color 0.3s;
+        }
+        
+        .file-label:hover {
+            background-color: #2a9d8f;
+        }
+        
+        .chart-container {
+            height: 300px;
+            margin-top: 20px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 20px;
+            color: var(--gray);
+        }
+        
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: var(--light-gray);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Hisaab Kitaab</h1>
+            <h2>Monthly Expense Tracker</h2>
+            <div class="date-display" id="currentDate"></div>
+        </header>
+        
+        <div class="summary-cards">
+            <div class="summary-card">
+                <h3>Today's Expenses</h3>
+                <p id="todayTotal">₹0.00</p>
+            </div>
+            <div class="summary-card">
+                <h3>This Month's Expenses</h3>
+                <p id="monthTotal">₹0.00</p>
+            </div>
+            <div class="summary-card">
+                <h3>Average Daily Spend</h3>
+                <p id="dailyAverage">₹0.00</p>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="left-column">
+                <div class="card">
+                    <h2 class="card-title">Add New Expense</h2>
+                    <form id="expenseForm">
+                        <div class="form-group">
+                            <label for="date">Date</label>
+                            <input type="date" id="date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="category">Category</label>
+                            <select id="category" required>
+                                <option value="milk">Milk</option>
+                                <option value="vegetables">Vegetables</option>
+                                <option value="rashan">Rashan</option>
+                                <option value="misc">Miscellaneous</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="item">Item Name</label>
+                            <input type="text" id="item" placeholder="e.g., Milk, Tomatoes, Flour" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="quantity">Quantity</label>
+                            <input type="number" id="quantity" placeholder="e.g., 2" min="0" step="0.1" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="price">Price (₹)</label>
+                            <input type="number" id="price" placeholder="e.g., 50.00" min="0" step="0.01" required>
+                        </div>
+                        <button type="submit"><i class="fas fa-plus-circle"></i> Add Expense</button>
+                    </form>
+                </div>
+                
+                <div class="card">
+                    <h2 class="card-title">Data Management</h2>
+                    <div class="action-buttons">
+                        <button id="clearData" class="btn-danger"><i class="fas fa-trash"></i> Clear All Data</button>
+                        <button id="exportExcel" class="btn-success"><i class="fas fa-file-excel"></i> Export to Excel</button>
+                    </div>
+                    
+                    <div class="import-export">
+                        <label for="importFile" class="file-label">
+                            <i class="fas fa-file-import"></i> Import from Excel
+                        </label>
+                        <input type="file" id="importFile" class="file-input" accept=".xlsx, .xls">
+                        <div id="importStatus"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="right-column">
+                <div class="card">
+                    <h2 class="card-title">
+                        Today's Expenses
+                        <span id="todayDate"></span>
+                    </h2>
+                    <div class="expense-list">
+                        <table id="todayExpenses">
+                            <thead>
+                                <tr>
+                                    <th>Category</th>
+                                    <th>Item</th>
+                                    <th>Qty</th>
+                                    <th>Price</th>
+                                    <th>Total</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Today's expenses will be added here dynamically -->
+                            </tbody>
+                        </table>
+                        <div id="todayEmpty" class="empty-state">
+                            <i class="fas fa-receipt"></i>
+                            <p>No expenses recorded today</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2 class="card-title">
+                        Monthly Overview
+                        <span id="monthYear"></span>
+                    </h2>
+                    <div class="expense-list">
+                        <table id="monthExpenses">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Category</th>
+                                    <th>Item</th>
+                                    <th>Qty</th>
+                                    <th>Price</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Monthly expenses will be added here dynamically -->
+                            </tbody>
+                        </table>
+                        <div id="monthEmpty" class="empty-state">
+                            <i class="fas fa-chart-bar"></i>
+                            <p>No expenses recorded this month</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Display current date
+            const now = new Date();
+            const todayFormatted = now.toISOString().split('T')[0];
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('en-US', { 
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+            });
+            document.getElementById('date').value = todayFormatted;
+            
+            // Set today date and month year headers
+            document.getElementById('todayDate').textContent = now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+            document.getElementById('monthYear').textContent = now.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+            
+            // Initialize expenses array from localStorage or empty array
+            let expenses = JSON.parse(localStorage.getItem('expenses')) || [];
+            
+            // Update displays
+            updateDisplays();
+            
+            // Handle form submission
+            document.getElementById('expenseForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const date = document.getElementById('date').value;
+                const category = document.getElementById('category').value;
+                const item = document.getElementById('item').value.trim();
+                const quantity = parseFloat(document.getElementById('quantity').value);
+                const price = parseFloat(document.getElementById('price').value);
+                const total = quantity * price;
+                
+                // Add expense to array
+                expenses.push({
+                    date,
+                    category,
+                    item,
+                    quantity,
+                    price,
+                    total
+                });
+                
+                // Save to localStorage
+                localStorage.setItem('expenses', JSON.stringify(expenses));
+                
+                // Update displays
+                updateDisplays();
+                
+                // Reset form
+                document.getElementById('expenseForm').reset();
+                document.getElementById('date').value = todayFormatted;
+            });
+            
+            // Clear all data
+            document.getElementById('clearData').addEventListener('click', function() {
+                if (confirm('Are you sure you want to delete all expense data? This cannot be undone.')) {
+                    expenses = [];
+                    localStorage.removeItem('expenses');
+                    updateDisplays();
+                }
+            });
+            
+            // Export to Excel
+            document.getElementById('exportExcel').addEventListener('click', function() {
+                exportToExcel();
+            });
+            
+            // Import from Excel
+            document.getElementById('importFile').addEventListener('change', function(e) {
+                importFromExcel(e.target.files[0]);
+            });
+            
+            function updateDisplays() {
+                updateTodayExpenses();
+                updateMonthExpenses();
+                updateSummaryCards();
+            }
+            
+            function updateTodayExpenses() {
+                const today = new Date().toISOString().split('T')[0];
+                const todayExpenses = expenses.filter(expense => expense.date === today);
+                const tbody = document.querySelector('#todayExpenses tbody');
+                tbody.innerHTML = '';
+                
+                // Show/hide empty state
+                document.getElementById('todayEmpty').style.display = 
+                    todayExpenses.length === 0 ? 'block' : 'none';
+                
+                todayExpenses.forEach((expense, index) => {
+                    const tr = document.createElement('tr');
+                    tr.classList.add(`category-${expense.category}`);
+                    tr.innerHTML = `
+                        <td>${expense.category.charAt(0).toUpperCase() + expense.category.slice(1)}</td>
+                        <td>${expense.item}</td>
+                        <td>${expense.quantity}</td>
+                        <td>₹${expense.price.toFixed(2)}</td>
+                        <td>₹${expense.total.toFixed(2)}</td>
+                        <td><button class="delete-btn" data-index="${findGlobalIndex(expense)}"><i class="fas fa-trash"></i></button></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+                
+                // Add event listeners to delete buttons
+                document.querySelectorAll('.delete-btn').forEach(button => {
+                    button.addEventListener('click', function() {
+                        const index = parseInt(this.getAttribute('data-index'));
+                        expenses.splice(index, 1);
+                        localStorage.setItem('expenses', JSON.stringify(expenses));
+                        updateDisplays();
+                    });
+                });
+            }
+            
+            function updateMonthExpenses() {
+                const now = new Date();
+                const currentMonth = now.getMonth();
+                const currentYear = now.getFullYear();
+                
+                const monthExpenses = expenses.filter(expense => {
+                    const expenseDate = new Date(expense.date);
+                    return expenseDate.getMonth() === currentMonth && 
+                           expenseDate.getFullYear() === currentYear;
+                });
+                
+                const tbody = document.querySelector('#monthExpenses tbody');
+                tbody.innerHTML = '';
+                
+                // Show/hide empty state
+                document.getElementById('monthEmpty').style.display = 
+                    monthExpenses.length === 0 ? 'block' : 'none';
+                
+                monthExpenses.forEach(expense => {
+                    const tr = document.createElement('tr');
+                    tr.classList.add(`category-${expense.category}`);
+                    tr.innerHTML = `
+                        <td>${formatDate(expense.date)}</td>
+                        <td>${expense.category.charAt(0).toUpperCase() + expense.category.slice(1)}</td>
+                        <td>${expense.item}</td>
+                        <td>${expense.quantity}</td>
+                        <td>₹${expense.price.toFixed(2)}</td>
+                        <td>₹${expense.total.toFixed(2)}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+            
+            function updateSummaryCards() {
+                const today = new Date().toISOString().split('T')[0];
+                const now = new Date();
+                const currentMonth = now.getMonth();
+                const currentYear = now.getFullYear();
+                
+                // Calculate today's total
+                const todayTotal = expenses
+                    .filter(expense => expense.date === today)
+                    .reduce((sum, expense) => sum + expense.total, 0);
+                
+                // Calculate month's total
+                const monthTotal = expenses
+                    .filter(expense => {
+                        const expenseDate = new Date(expense.date);
+                        return expenseDate.getMonth() === currentMonth && 
+                               expenseDate.getFullYear() === currentYear;
+                    })
+                    .reduce((sum, expense) => sum + expense.total, 0);
+                
+                // Calculate days passed in month and average daily spend
+                const daysPassed = now.getDate();
+                const dailyAverage = monthTotal / Math.max(1, daysPassed);
+                
+                // Update DOM
+                document.getElementById('todayTotal').textContent = `₹${todayTotal.toFixed(2)}`;
+                document.getElementById('monthTotal').textContent = `₹${monthTotal.toFixed(2)}`;
+                document.getElementById('dailyAverage').textContent = `₹${dailyAverage.toFixed(2)}`;
+            }
+            
+            function findGlobalIndex(expense) {
+                for (let i = 0; i < expenses.length; i++) {
+                    if (
+                        expenses[i].date === expense.date &&
+                        expenses[i].category === expense.category &&
+                        expenses[i].item === expense.item &&
+                        expenses[i].quantity === expense.quantity &&
+                        expenses[i].price === expense.price
+                    ) {
+                        return i;
+                    }
+                }
+                return -1;
+            }
+            
+            function formatDate(dateString) {
+                const options = { day: '2-digit', month: 'short' };
+                return new Date(dateString).toLocaleDateString('en-US', options);
+            }
+            
+            function exportToExcel() {
+                if (expenses.length === 0) {
+                    alert('No data to export!');
+                    return;
+                }
+                
+                // Prepare data for export
+                const data = expenses.map(expense => ({
+                    'Date': expense.date,
+                    'Category': expense.category.charAt(0).toUpperCase() + expense.category.slice(1),
+                    'Item': expense.item,
+                    'Quantity': expense.quantity,
+                    'Price': expense.price,
+                    'Total': expense.total
+                }));
+                
+                // Create worksheet
+                const worksheet = XLSX.utils.json_to_sheet(data);
+                
+                // Create workbook
+                const workbook = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(workbook, worksheet, 'Expenses');
+                
+                // Generate Excel file and trigger download
+                const today = new Date();
+                const fileName = `expenses_${today.getFullYear()}_${today.getMonth()+1}_${today.getDate()}.xlsx`;
+                XLSX.writeFile(workbook, fileName);
+            }
+            
+            function importFromExcel(file) {
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        
+                        // Get first worksheet
+                        const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const jsonData = XLSX.utils.sheet_to_json(worksheet);
+                        
+                        // Map Excel data to our expense format
+                        const importedExpenses = jsonData.map(item => {
+                            // Handle different possible column names
+                            const date = item.Date || item.date || item.DATE;
+                            const category = (item.Category || item.category || item.CATEGORY || 'misc').toLowerCase();
+                            const itemName = item.Item || item.item || item.ITEM || 'Unknown';
+                            const quantity = item.Quantity || item.quantity || item.QUANTITY || 0;
+                            const price = item.Price || item.price || item.PRICE || 0;
+                            const total = item.Total || item.total || item.TOTAL || quantity * price;
+                            
+                            return {
+                                date: typeof date === 'string' ? date : XLSX.SSF.format('yyyy-mm-dd', date),
+                                category: category,
+                                item: itemName,
+                                quantity: quantity,
+                                price: price,
+                                total: total
+                            };
+                        });
+                        
+                        // Replace current expenses with imported ones
+                        expenses = importedExpenses;
+                        localStorage.setItem('expenses', JSON.stringify(expenses));
+                        
+                        // Update display
+                        updateDisplays();
+                        
+                        // Show success message
+                        document.getElementById('importStatus').innerHTML = 
+                            `<p style="color: green; margin-top: 10px;">Successfully imported ${importedExpenses.length} expenses!</p>`;
+                            
+                    } catch (error) {
+                        console.error('Error importing Excel file:', error);
+                        document.getElementById('importStatus').innerHTML = 
+                            `<p style="color: red; margin-top: 10px;">Error importing file. Please make sure it's a valid Excel file.</p>`;
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            }
+        });
+    </script>
+</body>
+</html>
